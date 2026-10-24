@@ -141,6 +141,11 @@ class CaptioningRNN:
         #                                                                          #
         # You also don't have to implement the backward pass.                      #
         ############################################################################
+        h0 = affine_forward(features, W_proj, b_proj)
+        embed_in = word_embedding_forward(captions_in, W_embed)
+        out = rnn_forward(embed_in, h0, Wx, Wh, b)
+        vocab_scores = temporal_affine_forward(out, W_vocab, b_vocab)
+        loss = temporal_softmax_loss(vocab_scores, captions_out, mask)
 
         ############################################################################
         #                             END OF YOUR CODE                             #
@@ -205,6 +210,17 @@ class CaptioningRNN:
         # NOTE: we are still working over minibatches in this function. Also if   #
         # you are using an LSTM, initialize the first cell state to zeros.        #
         ###########################################################################
+        h0 = affine_forward(features, W_proj, b_proj)
+
+        prev_word = torch.full((N,), self._start, dtype=torch.long)
+        prev_h = h0
+        
+        for t in range(max_length):
+          embed_in = word_embedding_forward(prev_word, W_embed)
+          prev_h = rnn_step_forward(embed_in, prev_h, Wx, Wh, b)
+          scores = affine_forward(prev_h, W_vocab, b_vocab)
+          prev_word = torch.argmax(scores, dim=1)
+          captions[:,t] = prev_word
 
         ############################################################################
         #                             END OF YOUR CODE                             #
